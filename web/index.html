@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What sells where</title>
+<meta name="description" content="Predicted clothing sales for every district in India, by type of clothing.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='11' cy='12' r='8' fill='%233346b8'/><circle cx='23' cy='22' r='6' fill='%23b5402c'/></svg>">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f0f1f6; --surface: #ffffff; --ink: #1b1d3a; --muted: #5b5e7c; --line: #d6d8e5;
+  --more: #3346b8; --less: #b5402c; --same: #b9bccd; --more-wash: 51 70 184; --less-wash: 181 64 44;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #12132a; --surface: #1b1d3a; --ink: #ecedf8; --muted: #a6a9c8; --line: #353859;
+    --more: #8093f5; --less: #e8775f; --same: #5c5f80; --more-wash: 128 147 245; --less-wash: 232 119 95;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 1rem/1.5 "Gill Sans MT", "Gill Sans", "Trebuchet MS", system-ui, sans-serif; font-variant-numeric: lining-nums tabular-nums; }
+main { max-width: 1240px; margin: 0 auto; padding: 1.75rem 1.5rem 4rem; }
+h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); line-height: 1.02; font-weight: 600; letter-spacing: -.02em; margin: 0 0 .5rem; }
+h2 { font-size: 1.75rem; line-height: 1.15; font-weight: 600; margin: 0 0 .5rem; text-wrap: balance; }
+h3 { font-size: 1.0625rem; font-weight: 600; margin: 1.5rem 0 .5rem; }
+p { margin: 0 0 1rem; max-width: 68ch; }
+.muted { color: var(--muted); }
+a { color: var(--more); }
+:focus-visible { outline: 3px solid var(--more); outline-offset: 2px; }
+
+.explore { display: grid; grid-template-columns: 250px minmax(0, 1fr) 340px; gap: 1.5rem 2rem; margin-top: 2rem; align-items: start; }
+fieldset { border: 0; margin: 0; padding: 0; display: grid; }
+legend { font-weight: 600; padding: 0; margin-bottom: .5rem; }
+.pick input { position: absolute; opacity: 0; }
+.pick span { display: block; padding: .5rem .75rem; border-left: 4px solid var(--line); cursor: pointer; line-height: 1.3; }
+.pick:hover span { border-color: var(--muted); }
+.pick input:checked + span { border-color: var(--more); background: var(--surface); font-weight: 600; }
+.pick input:focus-visible + span { outline: 3px solid var(--more); outline-offset: -2px; }
+
+#map { display: block; width: 100%; height: auto; touch-action: manipulation; }
+#map circle.place { cursor: pointer; transition: fill .25s; }
+@media (prefers-reduced-motion: reduce) { #map circle.place { transition: none; } }
+#map text { font-size: 13px; font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: var(--page); stroke-width: 4px; pointer-events: none; }
+.key { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; justify-content: center; font-size: .9375rem; color: var(--muted); margin: .5rem 0 0; }
+.key i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: .4rem; }
+
+.ticket { background: var(--surface); padding: 1.25rem 1.25rem 1.5rem; border-top: 5px solid var(--more); }
+.ticket h2 { margin: 1rem 0 .1rem; }
+label.find { font-weight: 600; display: block; }
+input[type=search] { width: 100%; font: inherit; color: inherit; background: var(--page); border: 1.5px solid var(--line); padding: .55rem .7rem; margin-top: .35rem; }
+.bars { list-style: none; margin: .75rem 0 0; padding: 0; }
+.bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 .75rem; padding: .35rem 0; }
+.bars b { font-weight: 600; }
+.bars .bar { grid-column: 1 / -1; height: 7px; background: var(--same); }
+.bars .chosen { font-weight: 600; }
+.up { color: var(--more); } .down { color: var(--less); }
+dl { display: grid; grid-template-columns: 1fr auto; gap: .25rem 1rem; margin: 0; }
+dd { margin: 0; text-align: right; } dt { color: var(--muted); }
+
+.below { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3.5rem; margin-top: 4rem; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: .6rem .75rem; text-align: right; font-weight: 400; border-bottom: 1px solid var(--line); }
+th:first-child { text-align: left; padding-left: 0; }
+thead th { color: var(--muted); vertical-align: bottom; line-height: 1.25; }
+.match td { min-width: 110px; border: 2px solid var(--page); text-align: center; font-size: 1.0625rem; }
+.match th:first-child { white-space: nowrap; }
+tr.best > * { font-weight: 700; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 3rem; }
+@media (max-width: 1080px) {
+  .explore { grid-template-columns: minmax(0, 1fr) 340px; }
+  .explore form { grid-column: 1 / -1; }
+  fieldset { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+  legend { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  main { padding: 1.25rem 1rem 3rem; }
+  .explore, .two { grid-template-columns: minmax(0, 1fr); }
+  fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .match th:first-child { white-space: normal; min-width: 120px; }
+  .match td { min-width: 84px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>What sells where</h1>
+  <p class="muted" id="intro">Loading the recommendations</p>
+
+  <div class="explore">
+    <form id="articles"><fieldset id="choices"><legend>Type of clothing</legend></fieldset></form>
+    <div>
+      <svg id="map" viewBox="0 0 620 690" role="img" aria-labelledby="map-title"><title id="map-title">Map of districts in India</title></svg>
+      <p class="key"><span><i style="background:var(--more)"></i>Bigger share than average</span><span><i style="background:var(--same)"></i>About average</span><span><i style="background:var(--less)"></i>Smaller share</span></p>
+      <p class="key">Larger dots have more predicted sales. Faint dots are rough estimates.</p>
+    </div>
+    <section class="ticket" aria-live="polite">
+      <label class="find">Find a district<input type="search" id="find" list="names" autocomplete="off"></label>
+      <datalist id="names"></datalist>
+      <h2 id="place"></h2>
+      <p class="muted" id="about"></p>
+      <h3>Units to stock for the next four weeks</h3>
+      <p class="muted">Percentages compare each share of stock with the average district.</p>
+      <ul class="bars" id="bars"></ul>
+      <h3 id="best-title"></h3>
+      <div id="best"></div>
+      <h3>About this district</h3>
+      <dl id="facts"></dl>
+    </section>
+  </div>
+
+  <div class="below">
+    <section>
+      <h2>How the two sets of groups match</h2>
+      <p>Each number compares real sales with what you'd expect if every place bought the same mix. 1.44 means 44% more than expected; 0.60 means 40% less.</p>
+      <div class="scroll"><table class="match" id="match"></table></div>
+    </section>
+    <section class="two">
+      <div>
+        <h2>Does it predict well?</h2>
+        <p id="test-text"></p>
+        <table id="test"></table>
+      </div>
+      <div>
+        <h2>Places with no sales history</h2>
+        <p>For a new store, XGBoost estimates sales from census facts alone. Districts were hidden in turn to test it. These estimates are much rougher, so use them to compare places, not to order stock.</p>
+        <table id="new"></table>
+      </div>
+    </section>
+    <section>
+      <h2>Where the data comes from</h2>
+      <p id="source"></p>
+      <p class="muted">Sales: <a href="https://www.kaggle.com/datasets/thedevastator/unlock-profits-with-e-commerce-sales-data">E-commerce sales data</a>. Districts: <a href="https://www.kaggle.com/datasets/webaccess/all-census-data">Census of India 2011 and school roads data</a>. PIN codes: <a href="https://www.kaggle.com/datasets/mascarenhasneil/all-india-pincode-directory-aug21">All India PIN code directory</a>.</p>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const FACTS = [["People per km²", v => v.toLocaleString("en")], ["Homes in towns or cities", pc], ["Schools on all-weather roads", pc], ["Homes with a car", pc], ["Homes with a two-wheeler", pc], ["Homes with internet", pc]];
+let data, article = 0, current;
+
+function pc(v) { return `${v}%`; }
+const units = v => v >= 10 ? Math.round(v).toLocaleString("en") : v.toFixed(1);
+const percent = v => `${(v * 100).toFixed(1)}%`;
+function make(parent, name, text, className) {
+  const node = parent.appendChild(document.createElement(name));
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function draw(parent, name, attributes, text) {
+  const node = parent.appendChild(document.createElementNS(NS, name));
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+const mercator = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+const position = ([lat, lon]) => [(lon - 68) / 29.5 * 600 + 10, 680 - (mercator(lat) - mercator(6.5)) / (mercator(37) - mercator(6.5)) * 670];
+const side = against => against >= 1.1 ? "more" : against <= 0.9 ? "less" : "same";
+
+function drawMap() {
+  const map = $("map"), top = Math.max(...data.places.map(p => p.units[article]));
+  $("map-title").textContent = `Predicted sales of ${data.articleGroups[article].toLowerCase()} by district`;
+  for (const place of data.places) {
+    if (!place.dot) continue;
+    place.dot.setAttribute("r", 2.6 + 17 * Math.sqrt(place.units[article] / top));
+    place.dot.style.fill = `var(--${side(place.against[article])})`;
+    place.dot.setAttribute("fill-opacity", place.group < 0 ? .4 : .82);
+  }
+  mark();
+}
+function mark() {
+  $("mark")?.remove();
+  if (!current?.dot) return;
+  const [x, y] = position(current.at), group = draw($("map"), "g", { id: "mark", "pointer-events": "none" });
+  const r = +current.dot.getAttribute("r") + 4, right = x > 420;
+  draw(group, "circle", { cx: x, cy: y, r, fill: "none", stroke: "var(--ink)", "stroke-width": 2.5 });
+  draw(group, "text", { x: right ? x - r - 5 : x + r + 5, y: y + 4, "text-anchor": right ? "end" : "start" }, current.name);
+}
+
+function show(place) {
+  current = place;
+  $("place").textContent = place.name;
+  $("about").textContent = `${place.state}. ` + (place.group < 0 ? "Too few sales to group, so these are rough estimates from census facts." : `Grouped with: ${data.locationGroups[place.group].toLowerCase()}.`);
+  const bars = $("bars"), most = Math.max(...place.units);
+  bars.replaceChildren();
+  place.units.map((value, i) => [value, i]).sort((a, b) => b[0] - a[0]).forEach(([value, i]) => {
+    const item = make(bars, "li", undefined, i === article ? "chosen" : ""), change = Math.round((place.against[i] - 1) * 100), kind = side(place.against[i]);
+    const label = make(item, "span", `${data.articleGroups[i]} `);
+    if (kind !== "same") make(label, "small", `${change > 0 ? "+" : "−"}${Math.abs(change)}%`, kind === "more" ? "up" : "down");
+    make(item, "b", units(value));
+    const bar = make(item, "div", undefined, "bar");
+    bar.style.width = `${Math.max(value / most * 100, 1)}%`;
+    if (kind !== "same") bar.style.background = `var(--${kind})`;
+  });
+  const best = $("best"), styles = data.best[`${place.group}-${article}`];
+  best.replaceChildren();
+  $("best-title").textContent = styles ? `Best sellers in ${data.locationGroups[place.group].toLowerCase()}` : "Best sellers";
+  if (styles) {
+    const table = make(best, "table");
+    for (const [style, garment, tone, price, sold] of styles.slice(0, 4)) {
+      const row = make(table, "tr");
+      const name = make(row, "th", style); name.scope = "row";
+      make(row, "td", tone === "unknown" ? garment : `${tone} ${garment}`); make(row, "td", `₹${price}`);
+    }
+  } else make(best, "p", "Not enough sales here to say.", "muted");
+  const facts = $("facts");
+  facts.replaceChildren();
+  FACTS.forEach(([name, format], i) => { make(facts, "dt", name); make(facts, "dd", format(place.facts[i])); });
+  mark();
+}
+
+function tables() {
+  const match = $("match"), head = make(make(match, "thead"), "tr"), body = make(match, "tbody");
+  make(head, "th", "");
+  data.locationGroups.forEach(name => make(head, "th", name).scope = "col");
+  data.lift.forEach((row, i) => {
+    const tr = make(body, "tr");
+    make(tr, "th", data.articleGroups[i]).scope = "row";
+    row.forEach(v => {
+      const strength = Math.min(Math.abs(Math.log(v)) / .6, 1) * .62;
+      make(tr, "td", v.toFixed(2)).style.background = `rgb(var(--${v >= 1 ? "more" : "less"}-wash) / ${strength.toFixed(2)})`;
+    });
+  });
+  const scores = (table, rows, winner) => {
+    const head = make(make(table, "thead"), "tr"), body = make(table, "tbody");
+    make(head, "th", "Method"); make(head, "th", "Error (lower is better)").scope = "col";
+    for (const row of rows) {
+      const tr = make(body, "tr", undefined, row.method === winner ? "best" : "");
+      make(tr, "th", row.method).scope = "row"; make(tr, "td", percent(row.forecast));
+    }
+  };
+  scores($("test"), data.nextWeeks, "Cluster match");
+  scores($("new"), data.newPlaces, "XGBoost on census facts");
+  const grouped = data.places.filter(p => p.group >= 0).length, log = data.log;
+  $("intro").textContent = `Predicted clothing sales for ${data.places.length} districts in India, so each place gets the stock it's likely to sell. Choose a type of clothing, then a dot on the map.`;
+  $("test-text").textContent = `The last four weeks (${data.testUnits.toLocaleString("en")} units in ${grouped} districts) were kept out of training. The error is the total miss as a share of units sold. Matching groups beats repeating last month, and is about level with using each place's own past mix.`;
+  $("source").textContent = `Real orders from an Indian clothing seller on Amazon, April to June 2022. Cleaning took ${log.raw_rows.toLocaleString("en")} rows down to ${log.clean_rows.toLocaleString("en")}: it removed ${log.cancelled_or_returned_rows.toLocaleString("en")} cancelled or returned orders and replaced ${log.city_spellings.toLocaleString("en")} spellings of city names with PIN codes. These are online orders, so each district stands in for a store. The data doesn't record fabric.`;
+}
+
+fetch("data.json").then(r => r.json()).then(loaded => {
+  data = loaded;
+  data.articleGroups.forEach((name, i) => {
+    const label = make($("choices"), "label", undefined, "pick"), input = make(label, "input");
+    Object.assign(input, { type: "radio", name: "article", value: i, checked: i === article });
+    make(label, "span", name);
+    input.addEventListener("change", () => { article = i; drawMap(); show(current); });
+  });
+  const total = p => p.units.reduce((a, b) => a + b, 0);
+  for (const place of [...data.places].sort((a, b) => total(b) - total(a))) {
+    make($("names"), "option").value = `${place.name}, ${place.state}`;
+    if (!place.at) continue;
+    const [cx, cy] = position(place.at);
+    place.dot = draw($("map"), "circle", { class: "place", cx, cy });
+    draw(place.dot, "title", {}, `${place.name}, ${place.state}`);
+    place.dot.addEventListener("click", () => { show(place); $("find").value = ""; });
+  }
+  $("find").addEventListener("input", event => {
+    const text = event.target.value.trim().toLowerCase();
+    const found = data.places.find(p => `${p.name}, ${p.state}`.toLowerCase() === text) ?? data.places.find(p => p.name.toLowerCase() === text);
+    if (found) show(found);
+  });
+  current = data.places.find(p => p.name === "Patna");
+  article = data.articleGroups.findIndex(name => name.includes("dresses")); $("choices").querySelectorAll("input")[article].checked = true;
+  tables(); drawMap(); show(current);
+}).catch(() => { $("intro").textContent = "The data didn't load. Run python src/main.py, then python -m http.server 8070 -d web, and open http://127.0.0.1:8070."; });
+</script>
+</body>
+</html>
