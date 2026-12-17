@@ -4,6 +4,8 @@ Predicts how many units of each type of clothing a place will sell in the next f
 
 It groups clothing styles, groups locations, works out which clothing groups do best in which location groups, and turns that into a number of units for 640 districts in India.
 
+**[Open the live map](https://sencrucial.github.io/Store-Assortment-Recommender/)**
+
 ![Map of India showing where mid-price dresses sell best, beside the recommended stock for Patna](docs/app.png)
 
 ## What it found
@@ -87,6 +89,8 @@ It saves:
 - `output/recommendations.arrow`: one row per district and clothing group
 - `output/recommendations.xlsx`: the same table in Excel, plus the match table, every style's group and the test results
 - `web/data.json`: the data behind the web page
+
+To update the live map after a new run, commit `web/` and run `git subtree push --prefix web origin gh-pages`.
 
 To turn any other Arrow file into Excel, run `python src/export.py file.arrow`.
 
