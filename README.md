@@ -8,6 +8,8 @@ It groups clothing styles, groups locations, works out which clothing groups do 
 
 ![Map of India showing where mid-price dresses sell best, beside the recommended stock for Patna](docs/app.png)
 
+This is a demonstration built only on public data. It contains no company data or code.
+
 ## What it found
 
 Each number compares real sales with what you'd expect if every place bought the same mix. 1.44 means 44% more than expected.
@@ -43,6 +45,25 @@ The sales data is messy, and `src/data.py` deals with it:
 That leaves 108,398 clean rows.
 
 ## How it works
+
+```mermaid
+flowchart TD
+    A[Amazon clothing orders] --> D[Clean the orders and<br>link each one to a district]
+    B[PIN code directory] --> D
+    C[Census and school data] --> D
+    D --> E[Group locations<br>k-means: 352 districts, 4 groups]
+    D --> F[Group clothing<br>XGBoost + k-means: 1,304 styles, 8 groups]
+    E --> F
+    E --> G[Match the groups as vectors<br>what sells best where]
+    F --> G
+    G --> H[Predict units for the<br>next four weeks]
+    D --> I[Estimate 288 districts with few sales<br>XGBoost on census facts]
+    H --> J[Arrow file]
+    I --> J
+    J --> K[Excel workbook]
+    H --> L[Web map]
+    I --> L
+```
 
 1. **Group the locations.** k-means groups 352 districts by population density, transport (road access, cars, two-wheelers), development (literacy, graduates, internet, electricity, cooking gas, farm work) and what they bought before. The number of groups is the one that is well separated and stays the same on resampled data.
 2. **Group the clothing.** XGBoost learns which location groups buy a style from its garment, price and colour tone. k-means then groups styles with similar learned profiles and prices. This also gives a brand new style a likely profile.
